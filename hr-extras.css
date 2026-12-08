@@ -179,3 +179,6 @@ nav.main { font-size: 14.5px; }
 .copylist .cl-k { width: 64px; flex: none; font: 500 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .copylist .cl-v { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; font: 500 16px var(--mono); }
 .copylist .copybtn { flex: none; min-width: 84px; }
+
+a.sk { text-decoration: none; transition: border-color .2s, background .2s; }
+a.sk:hover, a.sk:focus-visible { border-color: var(--soft); color: var(--text); }
