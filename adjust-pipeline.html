@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Adjust reporting pipeline — Thao My</title>
-<meta name="description" content="Case study: a Python pipeline that pulls six months of cohort data across ten channels from Adjust into Google Sheets for daily game monitoring.">
+<meta name="description" content="Case study: a daily Python job that pulls Adjust data for new mobile games into SQLite, builds a monitoring dashboard and exports Excel, so the team can watch game growth and ad performance without manual exports.">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -37,12 +37,12 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
         All projects</a>
       <h1 class="hero-in">Adjust reporting pipeline</h1>
-      <p class="lead hero-in" style="--d:140ms">A Python pipeline that pulls cohort data from Adjust and writes it into Google Sheets, so the team can monitor game growth and ad performance without manual exports.</p>
+      <p class="lead hero-in" style="--d:140ms">A Python job that runs every day, pulls Adjust data for new mobile games into a SQLite database, and builds a dashboard and Excel exports, so the team can monitor game growth and ad performance without manual exports.</p>
       <dl class="case-meta hero-in" style="--d:260ms">
         <div><dt>Role</dt><dd>Prompt Engineer</dd></div>
-        <div><dt>Timeline</dt><dd>May 2025 – present</dd></div>
-        <div><dt>Tools</dt><dd>Python, Adjust, Google Sheets</dd></div>
-        <div><dt>Scope</dt><dd>Top 100 apps · 10 channels · 6 months · new-games dashboard</dd></div>
+        <div><dt>Timeline</dt><dd>May 2026 – present</dd></div>
+        <div><dt>Tools</dt><dd>Python, Adjust API, SQLite, Task Scheduler</dd></div>
+        <div><dt>Scope</dt><dd>Games launched since Jan 2026 · daily refresh · dashboard + Excel</dd></div>
       </dl>
     </div>
 
@@ -50,6 +50,7 @@
       <aside class="toc" aria-label="Table of contents"><ol data-spy>
         <li><a href="#challenge">Challenge</a></li>
         <li><a href="#data">What it collects</a></li>
+        <li><a href="#signals">Watching older games</a></li>
         <li><a href="#build">How it works</a></li>
         <li><a href="#reliable">Built to not lose work</a></li>
         <li><a href="#dash">New-games dashboard</a></li>
@@ -59,49 +60,60 @@
 
         <section id="challenge" class="reveal">
           <h2>Challenge</h2>
-          <p>To judge a game, you need to see more than installs. You need retention, time spent and revenue per user, broken down by channel and by month. The data lives in Adjust, and getting it by hand is slow and hard to repeat, while the team works in Google Sheets.</p>
+          <p>To judge a game, you need to see more than installs. You need retention, time spent and revenue per user, broken down by channel and by country. The data lives in Adjust, and getting it by hand is slow and hard to repeat.</p>
+          <p>The first version wrote six months of cohort data into Google Sheets. As the number of games grew, that no longer fitted, so it became a daily job with its own database.</p>
         </section>
 
         <section id="data" class="reveal">
           <h2>What it collects</h2>
-          <p>The pipeline first finds the <strong>top 100 apps by installs</strong> over the last 30 days. Then, for each app, channel and month, it gathers six months of cohort data:</p>
+          <p>Every day the job looks for <strong>newly launched games</strong> (this month and last) that are not in the database yet and pulls their full history. For the games already tracked, it adds yesterday plus older days that have just become old enough to read retention and ROAS (day 1, 3, 7, 14, 28, 30).</p>
           <ul>
-            <li><strong>Installs</strong> and <strong>retention</strong> from day 1 up to day 30.</li>
-            <li><strong>Time spent per user</strong> across the first 30 days.</li>
-            <li><strong>Revenue per user</strong>, both all sources and in-app purchases only.</li>
-            <li><strong>ROAS</strong> from day 0 to day 30.</li>
+            <li><strong>Installs</strong> and <strong>retention</strong> by channel, campaign, ad group and creative.</li>
+            <li><strong>Time spent per user</strong>, from session data.</li>
+            <li><strong>Revenue and ROAS</strong>, with in-app purchase and ad revenue kept apart, plus daily active users and ad impressions.</li>
+            <li><strong>Country by channel</strong> for each game's 15 largest countries.</li>
+            <li><strong>Store links and screenshots</strong>, so a game can be opened and looked at from the dashboard.</li>
           </ul>
-          <p>It covers ten channels: Applovin, Organic, Google Ads, Unity Ads, Apple, Adjoe, Tapjoy, Aura from Unity, Mistplay and puzzleplay, in both a global and a US-only version.</p>
+        </section>
+
+        <section id="signals" class="reveal">
+          <h2>Watching older games</h2>
+          <p>New games are not the only ones worth a look. The job also flags older games that show a new signal, so nobody has to scan every title by hand:</p>
+          <ul>
+            <li>Daily spend rising above $500.</li>
+            <li>A new country, campaign or media source appearing for the game.</li>
+            <li>Installs going from zero to something.</li>
+          </ul>
         </section>
 
         <section id="build" class="reveal">
           <h2>How it works</h2>
           <figure class="diagram">
-            <svg viewBox="0 0 760 130" role="img" aria-label="Data flow: Adjust, Python pipeline, Google Sheets with 24 tabs, Dashboard">
+            <svg viewBox="0 0 760 130" role="img" aria-label="Data flow: Adjust, daily Python job, SQLite database, Dashboard and Excel">
               <path class="flow-line" d="M170 65H215M390 65H435M590 65H620"/>
               <g class="node"><rect x="10" y="30" width="160" height="70" rx="10"/><text x="90" y="62" text-anchor="middle">Adjust</text><text class="sub" x="90" y="80" text-anchor="middle">Cohort data</text></g>
-              <g class="node key"><rect x="215" y="30" width="175" height="70" rx="10"/><text x="302" y="62" text-anchor="middle">Python pipeline</text><text class="sub" x="302" y="80" text-anchor="middle">Batches, retries, logging</text></g>
-              <g class="node"><rect x="435" y="30" width="155" height="70" rx="10"/><text x="512" y="62" text-anchor="middle">Google Sheets</text><text class="sub" x="512" y="80" text-anchor="middle">24 tabs</text></g>
-              <g class="node"><rect x="620" y="30" width="130" height="70" rx="10"/><text x="685" y="62" text-anchor="middle">Dashboard</text><text class="sub" x="685" y="80" text-anchor="middle">Daily monitoring</text></g>
+              <g class="node key"><rect x="215" y="30" width="175" height="70" rx="10"/><text x="302" y="62" text-anchor="middle">Daily Python job</text><text class="sub" x="302" y="80" text-anchor="middle">Parallel · retries</text></g>
+              <g class="node"><rect x="435" y="30" width="155" height="70" rx="10"/><text x="512" y="62" text-anchor="middle">SQLite</text><text class="sub" x="512" y="80" text-anchor="middle">One database</text></g>
+              <g class="node"><rect x="620" y="30" width="130" height="70" rx="10"/><text x="685" y="62" text-anchor="middle">Dashboard</text><text class="sub" x="685" y="80" text-anchor="middle">+ Excel export</text></g>
             </svg>
-            <figcaption>From source to viewer. Global and US runs write to the same spreadsheet.</figcaption>
+            <figcaption>From source to viewer. A scheduled task runs the whole chain once a day, in the late afternoon.</figcaption>
           </figure>
         </section>
 
         <section id="reliable" class="reveal">
           <h2>Built to not lose work</h2>
-          <p>Long API pulls fail. So the pipeline was designed around that:</p>
+          <p>Long API pulls fail. So the job was designed around that:</p>
           <ul>
-            <li><strong>Save as you go.</strong> Each channel is written to its own tab as soon as it finishes, so a crash halfway keeps everything already done.</li>
-            <li><strong>Stay within API limits.</strong> Each metric group is split into two halves (days 0–15 and 16–30) and requested with up to three attempts.</li>
-            <li><strong>Stop on demand.</strong> Creating a stop file halts the run cleanly after the current channel.</li>
-            <li><strong>Visible progress.</strong> Every step logs its timing and row count, which makes failures easy to trace.</li>
+            <li><strong>Small requests, run in parallel.</strong> Each day is its own small request. A day that hits the 50,000-row limit is split by game automatically.</li>
+            <li><strong>Steps fail on their own.</strong> An error in one step is logged and the later steps still run when they can, and the job exits with an error code so a failure is never silent.</li>
+            <li><strong>Login with a fallback.</strong> The job uses the API token first, checks it can actually see the tracked games, and only then falls back to a saved browser session.</li>
+            <li><strong>One log per run.</strong> Every step logs its timing and row count, which makes failures easy to trace.</li>
           </ul>
         </section>
 
         <section id="dash" class="reveal">
           <h2>New-games dashboard</h2>
-          <p>Google Sheets feeds a dashboard for daily monitoring of new games. It is built around one question a UA team asks every morning: <strong>is this game paying back what we spend on it?</strong></p>
+          <p>The database feeds a dashboard that is rebuilt every day for monitoring new games, and an Excel file per month (one sheet per channel) goes to a shared drive. It is built around one question a UA team asks every morning: <strong>is this game paying back what we spend on it?</strong></p>
           <figure class="mock" style="margin-top:18px">
             <div class="mock-bar"><i></i><i></i><i></i><span>Game detail · illustration</span></div>
             <div class="mock-body">

@@ -70,11 +70,12 @@
   var tabs = document.querySelectorAll('.stab');
   if (!tabs.length) return;
   var chips = document.querySelectorAll('.sk');
+  chips.forEach(function (k) { if (k.getAttribute('data-c') === 'cert') k.hidden = true; });
   tabs.forEach(function (t) {
     t.addEventListener('click', function () {
       var c = t.getAttribute('data-c');
       tabs.forEach(function (o) { o.setAttribute('aria-pressed', o === t ? 'true' : 'false'); });
-      chips.forEach(function (k) { k.hidden = !(c === 'all' || k.getAttribute('data-c') === c); });
+      chips.forEach(function (k) { var kc = k.getAttribute('data-c'); k.hidden = c === 'all' ? kc === 'cert' : kc !== c; });
     });
   });
 })();
@@ -94,4 +95,22 @@
     el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     requestAnimationFrame(loop);
   })();
+})();
+
+// copy-to-clipboard buttons (contact page)
+(function () {
+  document.querySelectorAll('.copybtn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var el = document.querySelector(b.getAttribute('data-copy'));
+      if (!el) return;
+      var txt = el.textContent.trim();
+      var done = function () { var o = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = o; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallback(txt, done); });
+      else fallback(txt, done);
+    });
+  });
+  function fallback(t, done) {
+    var r = document.createRange(); var el = document.createElement('textarea'); el.value = t; document.body.appendChild(el); el.select();
+    try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(el);
+  }
 })();
