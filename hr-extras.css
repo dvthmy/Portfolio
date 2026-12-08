@@ -148,3 +148,15 @@ nav.main { font-size: 14.5px; }
 
 /* wider case-study column */
 :root { --max: 1160px; }
+
+/* Odd card out in a group: span the row and lay out side by side, so no empty cell is left */
+@media (min-width: 600px) {
+  .group .grid > a.card:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 42%) 1fr; grid-template-rows: auto auto 1fr; column-gap: 20px; align-items: start; }
+  .group .grid > a.card:last-child:nth-child(odd) .thumb { grid-row: 1 / -1; }
+  .group .grid > a.card:last-child:nth-child(odd) h3, .group .grid > a.card:last-child:nth-child(odd) p, .group .grid > a.card:last-child:nth-child(odd) .chips { grid-column: 2; }
+}
+
+/* Bullets nested inside an experience entry: plain list items, not entries */
+.exp ul.dots { margin-top: 10px; gap: 8px; }
+.exp ul.dots li { padding: 0 0 0 18px; border-bottom: 0; font-size: 15.5px; color: var(--muted); }
+.exp ul.dots li strong { color: var(--text); font-weight: 600; }
