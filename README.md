@@ -7,4 +7,3 @@
 - `archive/`: old versions, not deployed.
 
 Deploy: GitHub Pages serves the repo root, so the sites live at `/Portfolio/vng/` and `/Portfolio/mt/`; `/` redirects to `vng/`.
-root directory to `sites/vng` or `sites/mt` (no build command, output = that folder).
